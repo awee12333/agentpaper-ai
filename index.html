@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentPaperExchange — Trading Agent Simulation</title>
+  <style>
+    :root {
+      --bg: #09090B;
+      --surface: #18181B;
+      --surface-2: #111114;
+      --surface-3: #1E1E24;
+      --text: #F8FAFC;
+      --muted: #A1A1AA;
+      --border: rgba(255,255,255,0.08);
+      --border-strong: rgba(79,70,229,0.38);
+      --primary: #4F46E5;
+      --secondary: #818CF8;
+      --accent: #22C55E;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --error: #EF4444;
+      --info: #3B82F6;
+      --shadow: 0 12px 32px rgba(0,0,0,0.28);
+      --radius: 12px;
+      --radius-lg: 18px;
+      --sidebar-width: 252px;
+      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+      --sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      overflow: hidden;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: var(--sidebar-width) 1fr;
+      height: 100vh;
+    }
+
+    .sidebar {
+      background: linear-gradient(180deg, rgba(24,24,27,0.98), rgba(12,12,16,0.98));
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      overflow: auto;
+    }
+
+    .brand {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      padding: 10px 8px;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: radial-gradient(circle at top left, #818CF8, #4F46E5 42%, #221f66 100%);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.06), 0 8px 24px rgba(79,70,229,0.35);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .nav-section-title, .side-label {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin: 0 8px 8px;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.2s ease;
+      text-align: left;
+    }
+
+    .nav-btn:hover, .nav-btn:focus-visible {
+      background: rgba(255,255,255,0.03);
+      border-color: rgba(255,255,255,0.08);
+      outline: none;
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(79,70,229,0.22), rgba(79,70,229,0.08));
+      border-color: rgba(79,70,229,0.34);
+      box-shadow: inset 0 0 0 1px rgba(129,140,248,0.08);
+    }
+
+    .nav-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.04);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      flex: 0 0 auto;
+    }
+
+    .nav-copy strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .nav-copy span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .agent-stack, .budget-card, .status-card {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .mini-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .mini-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .mini-row b, .mini-row strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 8px;
+      box-shadow: 0 0 12px currentColor;
+    }
+
+    .dot-green { color: var(--success); background: var(--success); }
+    .dot-yellow { color: var(--warning); background: var(--warning); }
+    .dot-red { color: var(--error); background: var(--error); }
+    .dot-blue { color: var(--info); background: var(--info); }
+
+    .progress {
+      margin-top: 10px;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      overflow: hidden;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+    }
+
+    .main {
+      overflow: auto;
+      background:
+        radial-gradient(circle at top right, rgba(79,70,229,0.15), transparent 28%),
+        radial-gradient(circle at bottom left, rgba(34,197,94,0.08), transparent 22%),
+        var(--bg);
+    }
+
+    .mobile-topbar {
+      display: none;
+      padding: 16px 18px 0;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .mobile-topbar button {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .content {
+      padding: 32px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .page {
+      display: none;
+      animation: fadeIn 0.3s ease-in-out;
+    }
+
+    .page.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: flex-start;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .hero h2 {
+      margin: 0;
+      font-size: 34px;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+
+    .hero p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      max-width: 760px;
+      font-size: 15px;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 10px 16px;
+      cursor: pointer;
+      transition: 0.15s ease;
+      background: transparent;
+      color: var(--text);
+    }
+
+    .btn:hover, .btn:focus-visible {
+      transform: translateY(-1px);
+      outline: none;
+      border-color: rgba(255,255,255,0.16);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+      box-shadow: 0 8px 24px rgba(79,70,229,0.25);
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.02);
+    }
+
+    .btn-ghost {
+      padding: 8px 12px;
+      font-size: 13px;
+      background: rgba(255,255,255,0.02);
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      color: var(--muted);
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .grid { display: grid; gap: 16px; }
+    .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .card {
+      background: linear-gradient(180deg, rgba(24,24,27,0.98), rgba(18,18,22,0.98));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      transition: all 0.2s ease;
+      min-width: 0;
+    }
+
+    .card:hover {
+      border-color: rgba(79,70,229,0.26);
+      box-shadow: 0 18px 42px rgba(0,0,0,0.22);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .card-subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .metric {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .metric-value {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .metric-change {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .positive { color: var(--success); }
+    .negative { color: var(--error); }
+    .warning { color: var(--warning); }
+    .info { color: var(--info); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-success { background: rgba(16,185,129,0.14); color: var(--success); }
+    .badge-warning { background: rgba(245,158,11,0.14); color: var(--warning); }
+    .badge-error { background: rgba(239,68,68,0.14); color: var(--error); }
+    .badge-info { background: rgba(59,130,246,0.14); color: var(--info); }
+    .badge-primary { background: rgba(79,70,229,0.16); color: #c7c4ff; }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .terminal {
+      background: #0C0C10;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 16px;
+      font-family: var(--mono);
+      min-height: 340px;
+    }
+
+    .terminal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .lights { display: flex; gap: 6px; }
+    .lights span {
+      width: 10px; height: 10px; border-radius: 50%; display: inline-block;
+    }
+
+    .terminal-log {
+      display: grid;
+      gap: 10px;
+      color: #d7dcff;
+      font-size: 12px;
+    }
+
+    .log-line {
+      display: grid;
+      grid-template-columns: 68px 68px 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .log-time { color: #6b7280; }
+    .log-agent { color: #9ca3af; }
+    .log-copy .tag {
+      color: #c4b5fd;
+    }
+
+    .insight-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .insight {
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 14px;
+      background: rgba(255,255,255,0.015);
+    }
+
+    .insight strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .insight p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field label {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .input, .select, .textarea {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 11px 12px;
+      color: var(--text);
+      width: 100%;
+    }
+
+    .textarea { min-height: 120px; resize: vertical; }
+
+    .chart-card { padding-bottom: 14px; }
+
+    .chart-wrap {
+      position: relative;
+      height: 270px;
+      border-radius: 12px;
+      background:
+        linear-gradient(to bottom, rgba(255,255,255,0.03), rgba(255,255,255,0.01)),
+        repeating-linear-gradient(to bottom, transparent, transparent 43px, rgba(161,161,170,0.08) 43px, rgba(161,161,170,0.08) 44px),
+        repeating-linear-gradient(to right, transparent, transparent 78px, rgba(161,161,170,0.06) 78px, rgba(161,161,170,0.06) 79px);
+      border: 1px solid rgba(255,255,255,0.06);
+      overflow: hidden;
+      padding: 10px;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 8px; }
+    .legend-swatch {
+      width: 12px; height: 12px; border-radius: 999px; display: inline-block;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+
+    th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.02);
+    }
+
+    td {
+      padding: 13px 16px;
+      font-size: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      vertical-align: top;
+    }
+
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .mono { font-family: var(--mono); }
+
+    .timeline {
+      display: grid;
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .timeline-item::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 16px rgba(79,70,229,0.55);
+    }
+
+    .timeline-item strong { display: block; }
+    .timeline-item p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .scenario-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .scenario {
+      border-radius: 14px;
+      padding: 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.015));
+      border: 1px solid rgba(255,255,255,0.06);
+      min-height: 220px;
+    }
+
+    .scenario h4 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .scenario p {
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .scenario ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      display: grid;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .bar-group {
+      display: grid;
+      gap: 14px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 150px 1fr 58px;
+      gap: 12px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+    }
+
+    .footer-note {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .summary {
+      border-left: 3px solid var(--primary);
+      padding-left: 14px;
+      color: var(--muted);
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    .section-spacer { margin-top: 16px; }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #c7c4ff;
+      background: rgba(79,70,229,0.12);
+      border: 1px solid rgba(79,70,229,0.22);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .run-grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .report-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .heatmap {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .heat {
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 90px;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.02);
+    }
+
+    .heat strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .heat small {
+      color: var(--muted);
+      display: block;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .heat.good { background: rgba(16,185,129,0.1); }
+    .heat.mid { background: rgba(59,130,246,0.1); }
+    .heat.warn { background: rgba(245,158,11,0.1); }
+    .heat.bad { background: rgba(239,68,68,0.1); }
+
+    .stack-note {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .stack-note div {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.02);
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .focus-ring:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--secondary);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 1180px) {
+      .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid.cols-3, .grid.cols-2, .split, .run-grid, .report-grid { grid-template-columns: 1fr; }
+      .scenario-cards { grid-template-columns: 1fr; }
+      .control-grid { grid-template-columns: 1fr 1fr; }
+      .heatmap { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 920px) {
+      body { overflow: auto; }
+      .app { grid-template-columns: 1fr; height: auto; min-height: 100vh; }
+      .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: min(88vw, 320px);
+        z-index: 20;
+        transform: translateX(-100%);
+        transition: transform 0.25s ease;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-topbar { display: flex; }
+      .main { overflow: visible; }
+      .content { padding: 18px; }
+      .hero h2 { font-size: 28px; }
+      .grid.cols-4, .grid.cols-3, .grid.cols-2, .control-grid, .heatmap { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AP</div>
+        <div>
+          <h1>AgentPaperExchange</h1>
+          <p>Trading agent simulation sandbox</p>
+        </div>
+      </div>
+
+      <div>
+        <p class="nav-section-title">Workspace</p>
+        <nav class="nav" aria-label="Primary navigation">
+          <button class="nav-btn active" data-page="replay">
+            <span class="nav-icon">⟳</span>
+            <span class="nav-copy"><strong>Replay Console</strong><span>Historical order-book playback</span></span>
+          </button>
+          <button class="nav-btn" data-page="sandbox">
+            <span class="nav-icon">▣</span>
+            <span class="nav-copy"><strong>Execution Sandbox</strong><span>Fill, slippage, and fee simulation</span></span>
+          </button>
+          <button class="nav-btn" data-page="lab">
+            <span class="nav-icon">◌</span>
+            <span class="nav-copy"><strong>Scenario Lab</strong><span>Stress environments and what-if design</span></span>
+          </button>
+          <button class="nav-btn" data-page="benchmarks">
+            <span class="nav-icon">▤</span>
+            <span class="nav-copy"><strong>Benchmark Runs</strong><span>Strategy comparison and scorecards</span></span>
+          </button>
+          <button class="nav-btn" data-page="failures">
+            <span class="nav-icon">⚠</span>
+            <span class="nav-copy"><strong>Failure Reports</strong><span>Root-cause analysis and lessons</span></span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="agent-stack">
+        <p class="side-label">Agent status</p>
+        <div class="mini-list">
+          <div class="mini-row"><span><span class="status-dot dot-green"></span>Replay Engine</span><strong>Streaming</strong></div>
+          <div class="mini-row"><span><span class="status-dot dot-green"></span>Execution Simulator</span><strong>Ready</strong></div>
+          <div class="mini-row"><span><span class="status-dot dot-yellow"></span>Strategy Critic</span><strong>Queued 12</strong></div>
+          <div class="mini-row"><span><span class="status-dot dot-green"></span>Scenario Designer</span><strong>Live</strong></div>
+          <div class="mini-row"><span><span class="status-dot dot-blue"></span>Failure Analyst</span><strong>Digesting</strong></div>
+          <div class="mini-row"><span><span class="status-dot dot-green"></span>Benchmark Planner</span><strong>Complete</strong></div>
+          <div class="mini-row"><span><span class="status-dot dot-green"></span>Experiment Narrator</span><strong>Synced</strong></div>
+        </div>
+      </div>
+
+      <div class="budget-card">
+        <p class="side-label">Daily token budget</p>
+        <div class="mini-row"><span>Target</span><strong>14.0M tokens/day</strong></div>
+        <div class="progress" aria-label="Budget utilization"><span style="width:72%"></span></div>
+        <div class="mini-list">
+          <div class="mini-row"><span>Consumed</span><strong>10.1M</strong></div>
+          <div class="mini-row"><span>Projected close</span><strong>13.6M</strong></div>
+          <div class="mini-row"><span>Deterministic events</span><strong>284,419</strong></div>
+        </div>
+      </div>
+
+      <div class="status-card">
+        <p class="side-label">Environment</p>
+        <div class="mini-list">
+          <div class="mini-row"><span>Models</span><strong>mimo-v2.5 / pro</strong></div>
+          <div class="mini-row"><span>Storage</span><strong>SQLite snapshots</strong></div>
+          <div class="mini-row"><span>Mode</span><strong>Paper trading</strong></div>
+          <div class="mini-row"><span>Risk policy</span><strong>Approval + breaker</strong></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="mobile-topbar">
+        <button id="menuToggle">☰ Menu</button>
+        <div class="badge badge-primary">Sandbox Terminal Luxe</div>
+      </div>
+
+      <div class="content">
+        <section class="page active" id="page-replay">
+          <div class="hero">
+            <div>
+              <div class="kicker">Deterministic layer • Market Replay Engine</div>
+              <h2>Replay Console</h2>
+              <p>Replay historical order books, ticks, and venue events through the full pipeline. The deterministic front line filters and normalizes high-volume market traffic, then routes only ambiguous or high-value moments to MiMo reasoning agents for critique, benchmarking, and narration.</p>
+              <div class="pill-row">
+                <div class="pill">BTC-USD / ETH-USD / SOL-PERP</div>
+                <div class="pill">100k+ normalized events/day target</div>
+                <div class="pill">Operator explainability: full trace per workflow</div>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-primary">Start replay</button>
+              <button class="btn btn-secondary">Load event pack</button>
+              <button class="btn btn-secondary">Export audit trace</button>
+            </div>
+          </div>
+
+          <div class="grid cols-4">
+            <div class="card">
+              <div class="metric">
+                <span class="metric-label">Replay throughput</span>
+                <span class="metric-value">118.4k</span>
+                <span class="metric-change"><span class="positive">+12.2%</span> vs previous session</span>
+              </div>
+            </div>
+            <div class="card">
+              <div class="metric">
+                <span class="metric-label">Routed to LLM layer</span>
+                <span class="metric-value">3.8%</span>
+                <span class="metric-change">Short-circuit kept <span class="positive">96.2%</span> deterministic</span>
+              </div>
+            </div>
+            <div class="card">
+              <div class="metric">
+                <span class="metric-label">Critical-path latency</span>
+                <span class="metric-value">2.4s</span>
+                <span class="metric-change">Target: &lt;3s, currently <span class="positive">within SLO</span></span>
+              </div>
+            </div>
+            <div class="card">
+              <div class="metric">
+                <span class="metric-label">Audit coverage</span>
+                <span class="metric-value">100%</span>
+                <span class="metric-change">SQLite token logs + event lineage preserved</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="split">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Live replay trace</h3>
+                  <p class="card-subtitle">Order-book playback with deterministic routing and selective reasoning escalation.</p>
+                </div>
+                <span class="badge badge-info">Session #APE-24051</span>
+              </div>
+              <div class="terminal" aria-label="Replay trace terminal">
+                <div class="terminal-top">
+                  <div class="lights"><span style="background:#EF4444"></span><span style="background:#F59E0B"></span><span style="background:#22C55E"></span></div>
+                  <div>replay-console.log</div>
+                </div>
+                <div class="terminal-log" id="replayLog">
+                  <div class="log-line"><span class="log-time">09:42:11</span><span class="log-agent">INGEST</span><span class="log-copy">Loaded venue shard <span class="tag">kraken.btcusd.l2.2026-05-22</span> with 14,232 events.</span></div>
+                  <div class="log-line"><span class="log-time">09:42:14</span><span class="log-agent">ROUTER</span><span class="log-copy">Normalized burst around CPI headline; policy threshold exceeded, flagged 3 windows for strategic review.</span></div>
+                  <div class="log-line"><span class="log-time">09:42:16</span><span class="log-agent">SIM</span><span class="log-copy">Execution path built for paper account <span class="tag">ops-treasury-7</span>; expected fee ladder 6.2 bps.</span></div>
+                  <div class="log-line"><span class="log-time">09:42:18</span><span class="log-agent">CRITIC</span><span class="log-copy">Strategy Critic found hidden liquidity vacuum risk if BTC lead widens beyond 1.8 sigma.</span></div>
+                  <div class="log-line"><span class="log-time">09:42:20</span><span class="log-agent">NARRATE</span><span class="log-copy">Experiment Narrator appended note: "mean-reversion recovered, but delay sensitivity remains under-documented."</span></div>
+                  <div class="log-line"><span class="log-time">09:42:23</span><span class="log-agent">ROUTER</span><span class="log-copy">Circuit breaker remained inactive; no hard policy violations across current replay interval.</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Operator insights</h3>
+                  <p class="card-subtitle">High-signal summaries surfaced from the seven-agent pipeline.</p>
+                </div>
+              </div>
+              <div class="insight-list">
+                <div class="insight">
+                  <strong>Deterministic short-circuit is doing the cost control work</strong>
+                  <p>Only 3.8% of events required LLM reasoning, keeping projected daily demand aligned with the 14M token plan while still capturing tail-risk windows.</p>
+                </div>
+                <div class="insight">
+                  <strong>Explainability is complete at run level</strong>
+                  <p>Every replay decision preserved lineage from raw venue event to simulator fill path, agent commentary, and failure annotations.</p>
+                </div>
+                <div class="insight">
+                  <strong>Current hotspot: hidden slippage during fragmented liquidity</strong>
+                  <p>Three replay intervals show adverse fill drift when maker depth collapses faster than the scenario templates expected.</p>
+                </div>
+              </div>
+              <div class="summary">AgentPaperExchange is human-readable but agent-first: deterministic routing does the bulk event work, while reasoning agents only engage when context ambiguity justifies token spend.</div>
+            </div>
+          </div>
+
+          <div class="card section-spacer">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Replay control plane</h3>
+                <p class="card-subtitle">Prototype controls for time windows, venues, policies, and reasoner escalation boundaries.</p>
+              </div>
+              <button class="btn btn-ghost">Apply sandbox config</button>
+            </div>
+            <div class="control-grid">
+              <div class="field"><label>Market window</label><select class="select"><option>2026-05-22 08:00 → 12:00 UTC</option><option>2026-05-18 Volatility cluster</option><option>FTX-style liquidity unwind</option></select></div>
+              <div class="field"><label>Instrument basket</label><select class="select"><option>BTC-USD, ETH-USD, SOL-PERP</option><option>ETH-USD, ARB-USD, OP-USD</option><option>Stable pairs + perps</option></select></div>
+              <div class="field"><label>Route threshold</label><input class="input" value="Escalate if confidence < 0.82 or policy ambiguity > 0.34" /></div>
+              <div class="field"><label>Execution mode</label><select class="select"><option>Paper account • approval policy enforced</option><option>Shadow portfolio • no fills</option><option>Benchmark-only planner run</option></select></div>
+              <div class="field"><label>Daily budget cap</label><input class="input" value="14,000,000 tokens" /></div>
+              <div class="field"><label>Operator note</label><input class="input" value="Focus on venue divergence after macro spikes" /></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="page-sandbox">
+          <div class="hero">
+            <div>
+              <div class="kicker">Deterministic layer • Execution Simulator</div>
+              <h2>Execution Sandbox</h2>
+              <p>Simulate fills, slippage, fees, and partial execution paths before anything touches a real venue. This view emphasizes paper trading realism: queue position assumptions, venue fee ladders, adverse selection, and strategy-level execution summaries.</p>
+              <div class="pill-row">
+                <div class="pill">Fees modeled across spot + perp venues</div>
+                <div class="pill">Partial fill paths and cancellation windows</div>
+                <div class="pill">Risk policy + breaker state always visible</div>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-primary">Run paper execution</button>
+              <button class="btn btn-secondary">Clone benchmark path</button>
+              <button class="btn btn-secondary">Save scenario</button>
+            </div>
+          </div>
+
+          <div class="grid cols-4">
+            <div class="card"><div class="metric"><span class="metric-label">Simulated orders</span><span class="metric-value">486</span><span class="metric-change">Across 7 strategies and 3 venues</span></div></div>
+            <div class="card"><div class="metric"><span class="metric-label">Average slippage</span><span class="metric-value">11.8 bps</span><span class="metric-change"><span class="warning">+2.1 bps</span> in fragmented depth windows</span></div></div>
+            <div class="card"><div class="metric"><span class="metric-label">Fill ratio</span><span class="metric-value">84.6%</span><span class="metric-change">Improved <span class="positive">+6.7%</span> after pacing change</span></div></div>
+            <div class="card"><div class="metric"><span class="metric-label">Breaker interventions</span><span class="metric-value">2</span><span class="metric-change">Both due to spread expansion over policy max</span></div></div>
+          </div>
+
+          <div class="card section-spacer">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Execution simulation table</h3>
+                <p class="card-subtitle">Representative sample of simulated orders with fees, slippage, queue assumptions, and policy outcomes.</p>
+              </div>
+              <span class="badge badge-primary">Paper portfolio: treasury-neutral</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Pair</th>
+                    <th>Venue</th>
+                    <th>Strategy</th>
+                    <th>Side</th>
+                    <th>Qty</th>
+                    <th>Limit / Ref</th>
+                    <th>Fill %</th>
+                    <th>Avg Fill</th>
+                    <th>Slippage</th>
+                    <th>Fees</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td class="mono">ORD-10482</td><td>BTC-USD</td><td>Kraken</td><td>Momentum Sweep</td><td>Buy</td><td>2.40 BTC</td><td>$67,420 / mid</td><td>100%</td><td>$67,466</td><td class="warning">6.8 bps</td><td>$96.11</td><td><span class="badge badge-success">Filled</span></td></tr>
+                  <tr><td class="mono">ORD-10483</td><td>ETH-USD</td><td>Coinbase</td><td>Mean Revert v3</td><td>Sell</td><td>58 ETH</td><td>$3,412 / bid</td><td>74%</td><td>$3,404</td><td class="warning">12.2 bps</td><td>$118.04</td><td><span class="badge badge-warning">Partial</span></td></tr>
+                  <tr><td class="mono">ORD-10484</td><td>SOL-PERP</td><td>Drift</td><td>Basis Compression</td><td>Short</td><td>4,000 SOL</td><td>$182.40 / mark</td><td>100%</td><td>$182.12</td><td class="positive">-15.3 bps</td><td>$74.32</td><td><span class="badge badge-success">Improved</span></td></tr>
+                  <tr><td class="mono">ORD-10485</td><td>BTC-USD</td><td>Binance</td><td>Volatility Fade</td><td>Sell</td><td>1.10 BTC</td><td>$67,892 / ask</td><td>62%</td><td>$67,741</td><td class="negative">22.4 bps</td><td>$45.80</td><td><span class="badge badge-warning">Breaker trim</span></td></tr>
+                  <tr><td class="mono">ORD-10486</td><td>ARB-USD</td><td>Kraken</td><td>Liquidity Refill</td><td>Buy</td><td>18,000 ARB</td><td>$1.182 / mid</td><td>100%</td><td>$1.186</td><td class="warning">9.1 bps</td><td>$42.12</td><td><span class="badge badge-success">Filled</span></td></tr>
+                  <tr><td class="mono">ORD-10487</td><td>ETH-USD</td><td>Bybit</td><td>Cross-Venue Hedge</td><td>Buy</td><td>34 ETH</td><td>$3,395 / ref</td><td>48%</td><td>$3,417</td><td class="negative">18.0 bps</td><td>$65.77</td><td><span class="badge badge-error">Cancelled</span></td></tr>
+                  <tr><td class="mono">ORD-10488</td><td>OP-USD</td><td>Coinbase</td><td>DAA Basket Rebalance</td><td>Sell</td><td>42,000 OP</td><td>$2.91 / ask</td><td>100%</td><td>$2.902</td><td class="positive">-3.1 bps</td><td>$51.20</td><td><span class="badge badge-success">Filled</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="footer-note">Text summary: most slippage spikes occur when the strategy insists on urgency during depth withdrawal; pacing and venue diversification materially improve fill quality.</p>
+          </div>
+
+          <div class="run-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Queue and fee assumptions</h3>
+                  <p class="card-subtitle">Current simulator knobs applied to this benchmark set.</p>
+                </div>
+              </div>
+              <div class="timeline">
+                <div class="timeline-item"><div><strong>Maker queue decay</strong><p>Assume 18% queue loss per 250ms during volatility bursts above 1.5 sigma.</p></div></div>
+                <div class="timeline-item"><div><strong>Taker fee ladder</strong><p>Spot venues priced between 4.2 and 8.8 bps; perp venues between 2.0 and 5.0 bps depending on liquidity tier.</p></div></div>
+                <div class="timeline-item"><div><strong>Cancellation horizon</strong><p>Orders auto-trim after 900ms if mid-price drift exceeds 14 bps from entry premise.</p></div></div>
+                <div class="timeline-item"><div><strong>Policy hard stop</strong><p>Breaker triggers if spread expansion and fill degradation jointly exceed configured tail-risk envelope.</p></div></div>
+              </div>
+            </div>
+
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Execution quality distribution</h3>
+                  <p class="card-subtitle">Relative concentration of fill outcomes across the active paper run.</p>
+                </div>
+              </div>
+              <div class="bar-group">
+                <div class="bar-row"><span>0–5 bps</span><div class="bar-track"><div class="bar-fill" style="width:32%"></div></div><strong>32%</strong></div>
+                <div class="bar-row"><span>5–10 bps</span><div class="bar-track"><div class="bar-fill" style="width:28%"></div></div><strong>28%</strong></div>
+                <div class="bar-row"><span>10–15 bps</span><div class="bar-track"><div class="bar-fill" style="width:19%"></div></div><strong>19%</strong></div>
+                <div class="bar-row"><span>15–20 bps</span><div class="bar-track"><div class="bar-fill" style="width:12%"></div></div><strong>12%</strong></div>
+                <div class="bar-row"><span>20+ bps</span><div class="bar-track"><div class="bar-fill" style="width:9%; background: linear-gradient(90deg, #F59E0B, #EF4444)"></div></div><strong>9%</strong></div>
+              </div>
+              <div class="stack-note">
+                <div>Best-performing path: passive staging in BTC and OP pairs with gradual replenishment after spread normalization.</div>
+                <div>Weakest path: urgent hedging in ETH during venue divergence, where fills degraded before cancellation logic engaged.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="page-lab">
+          <div class="hero">
+            <div>
+              <div class="kicker">LLM layer • Scenario Designer</div>
+              <h2>Scenario Lab</h2>
+              <p>Generate high-signal what-if environments for stress testing. Scenario Designer synthesizes liquidity shocks, exchange outages, correlation breaks, and policy edge cases so operators can probe where strategies stop behaving like the backtest says they should.</p>
+              <div class="pill-row">
+                <div class="pill">Stress generation with structured prompts</div>
+                <div class="pill">Operator notes preserved in experiment trace</div>
+                <div class="pill">Designed for replay, benchmark, and failure handoff</div>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-primary">Generate scenario set</button>
+              <button class="btn btn-secondary">Fork prior failure</button>
+              <button class="btn btn-secondary">Attach risk policy</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Scenario drafting workspace</h3>
+                <p class="card-subtitle">Prototype prompt and control surface for Scenario Designer.</p>
+              </div>
+              <span class="badge badge-info">mimo-v2.5pro engaged</span>
+            </div>
+            <div class="control-grid">
+              <div class="field"><label>Scenario family</label><select class="select"><option>Liquidity vacuum + correlation break</option><option>Exchange outage + delayed oracle</option><option>Stablecoin depeg + fee shock</option></select></div>
+              <div class="field"><label>Target strategy</label><select class="select"><option>Cross-Venue Hedge</option><option>Mean Revert v3</option><option>Treasury Neutral Basket</option></select></div>
+              <div class="field"><label>Severity band</label><select class="select"><option>High stress (95th percentile)</option><option>Extreme stress (99th percentile)</option><option>Operator custom</option></select></div>
+            </div>
+            <div class="field section-spacer">
+              <label>Design brief</label>
+              <textarea class="textarea">Create a three-stage environment where BTC leads a macro shock, ETH liquidity lags on one venue, and a hedge strategy overreacts due to stale confidence. Preserve realistic order-book recovery timing. Force one policy ambiguity so the Critic and Failure Analyst both have useful work to do.</textarea>
+            </div>
+          </div>
+
+          <div class="scenario-cards">
+            <div class="scenario">
+              <span class="badge badge-primary">Scenario A</span>
+              <h4>Liquidity Vacuum Cascade</h4>
+              <p>Fast macro impulse drains top-of-book depth across two venues while the third prints stale resilience, tempting urgency-driven routing errors.</p>
+              <ul>
+                <li>Depth collapses 42% inside 1.2 seconds</li>
+                <li>BTC leads, ETH catches up with 600ms lag</li>
+                <li>Reversion appears early but fails twice before stabilizing</li>
+                <li>Best for testing Momentum Sweep and hedge pacing</li>
+              </ul>
+            </div>
+            <div class="scenario">
+              <span class="badge badge-warning">Scenario B</span>
+              <h4>Venue Fragmentation Drift</h4>
+              <p>One exchange keeps quoting inside spread while real executable liquidity disappears, causing benchmark optimism and poor fill realism.</p>
+              <ul>
+                <li>Reference price becomes misleading for 2.8 minutes</li>
+                <li>Fee tier worsens under urgent path selection</li>
+                <li>Partial fills create misleading inventory confidence</li>
+                <li>Excellent for simulator validation and failure replay</li>
+              </ul>
+            </div>
+            <div class="scenario">
+              <span class="badge badge-error">Scenario C</span>
+              <h4>Policy Edge / Circuit Breaker Race</h4>
+              <p>Fast-moving spreads and delayed cancellation windows test whether policy enforcement triggers before portfolio drift becomes structurally dangerous.</p>
+              <ul>
+                <li>Spread cap breaches three times in 90 seconds</li>
+                <li>Confidence score oscillates around escalation threshold</li>
+                <li>One approval gate arrives intentionally late</li>
+                <li>Ideal for Failure Analyst and audit trace review</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="grid cols-2 section-spacer">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Scenario coverage map</h3>
+                  <p class="card-subtitle">How current scenario inventory spans the seven-agent workflow.</p>
+                </div>
+              </div>
+              <div class="heatmap">
+                <div class="heat good"><strong>Replay</strong>92%<small>Historical windows richly covered</small></div>
+                <div class="heat mid"><strong>Execution</strong>77%<small>Needs more venue outage detail</small></div>
+                <div class="heat warn"><strong>Critic</strong>68%<small>Ambiguity cases underrepresented</small></div>
+                <div class="heat good"><strong>Designer</strong>95%<small>Prompt library healthy</small></div>
+                <div class="heat warn"><strong>Failure</strong>63%<small>Post-mortem cluster incomplete</small></div>
+                <div class="heat mid"><strong>Benchmark</strong>74%<small>Baselines expanding</small></div>
+                <div class="heat good"><strong>Narrator</strong>88%<small>Readable story outputs strong</small></div>
+              </div>
+              <p class="footer-note">Text summary: the lab is strong on generating novel environments, but the highest-value improvement is deeper failure-specific scenario templates that intentionally create policy ambiguity.</p>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Suggested next experiments</h3>
+                  <p class="card-subtitle">Auto-proposed by Scenario Designer from current gaps and recent failures.</p>
+                </div>
+              </div>
+              <div class="timeline">
+                <div class="timeline-item"><div><strong>Delayed oracle + aggressive hedge</strong><p>Useful for testing whether benchmark baselines stay trustworthy when reference prices briefly lie.</p></div></div>
+                <div class="timeline-item"><div><strong>Stablecoin fee shock migration</strong><p>Examine whether treasury strategies drift into higher-cost venues while trying to preserve fill certainty.</p></div></div>
+                <div class="timeline-item"><div><strong>Asymmetric liquidity recovery</strong><p>Replay where BTC depth normalizes quickly but alt baskets remain thin, exposing overgeneralized pacing logic.</p></div></div>
+                <div class="timeline-item"><div><strong>Breaker threshold fuzzing</strong><p>Generate runs that cluster around policy boundaries to improve explainability and operator trust in auto-stops.</p></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="page-benchmarks">
+          <div class="hero">
+            <div>
+              <div class="kicker">LLM layer • Benchmark Planner</div>
+              <h2>Benchmark Runs</h2>
+              <p>Compare agent behavior against paper portfolios, simple deterministic baselines, and prior strategy families. This page emphasizes realistic benchmark narratives: returns alone are not enough; drawdown shape, slippage tolerance, policy cleanliness, and explanation quality matter too.</p>
+              <div class="pill-row">
+                <div class="pill">Benchmarks against baseline and agent variants</div>
+                <div class="pill">Charts generated with zero external dependencies</div>
+                <div class="pill">Narrative-ready for operator review and grants</div>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-primary">Launch benchmark set</button>
+              <button class="btn btn-secondary">Swap baseline</button>
+              <button class="btn btn-secondary">Publish comparison note</button>
+            </div>
+          </div>
+
+          <div class="grid cols-4">
+            <div class="card"><div class="metric"><span class="metric-label">Active benchmark runs</span><span class="metric-value">12</span><span class="metric-change">5 live, 7 archived in current study</span></div></div>
+            <div class="card"><div class="metric"><span class="metric-label">Best risk-adjusted score</span><span class="metric-value">1.84</span><span class="metric-change">Cross-Venue Hedge with pacing patch</span></div></div>
+            <div class="card"><div class="metric"><span class="metric-label">False positive rate</span><span class="metric-value">6.4%</span><span class="metric-change"><span class="positive">Below target</span> of 8%</span></div></div>
+            <div class="card"><div class="metric"><span class="metric-label">Narrative completeness</span><span class="metric-value">97%</span><span class="metric-change">Run reports generated with structured lessons</span></div></div>
+          </div>
+
+          <div class="grid cols-2 section-spacer">
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Strategy benchmark equity curves</h3>
+                  <p class="card-subtitle">Sample benchmark chart comparing active strategies against a passive paper baseline.</p>
+                </div>
+                <span class="badge badge-success">8-hour replay horizon</span>
+              </div>
+              <div class="chart-wrap">
+                <svg viewBox="0 0 760 270" width="100%" height="100%" aria-label="Benchmark equity chart" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="fillPrimary" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.30" />
+                      <stop offset="100%" stop-color="#4F46E5" stop-opacity="0.02" />
+                    </linearGradient>
+                    <linearGradient id="fillGreen" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stop-color="#22C55E" stop-opacity="0.24" />
+                      <stop offset="100%" stop-color="#22C55E" stop-opacity="0.01" />
+                    </linearGradient>
+                  </defs>
+                  <polyline fill="url(#fillPrimary)" stroke="none" points="40,210 85,200 130,178 175,164 220,150 265,158 310,132 355,126 400,118 445,122 490,96 535,88 580,84 625,76 670,62 715,54 715,246 40,246"></polyline>
+                  <polyline fill="none" stroke="#4F46E5" stroke-width="4" points="40,210 85,200 130,178 175,164 220,150 265,158 310,132 355,126 400,118 445,122 490,96 535,88 580,84 625,76 670,62 715,54"></polyline>
+                  <polyline fill="none" stroke="#22C55E" stroke-width="3.5" points="40,214 85,208 130,198 175,193 220,184 265,182 310,168 355,164 400,158 445,149 490,145 535,140 580,138 625,134 670,126 715,122"></polyline>
+                  <polyline fill="none" stroke="#F59E0B" stroke-width="3" stroke-dasharray="8 8" points="40,212 85,211 130,210 175,205 220,204 265,200 310,196 355,198 400,196 445,193 490,189 535,188 580,185 625,180 670,176 715,170"></polyline>
+                  <g fill="#A1A1AA" font-size="11">
+                    <text x="36" y="258">09:00</text><text x="170" y="258">10:00</text><text x="305" y="258">11:00</text><text x="438" y="258">12:00</text><text x="571" y="258">13:00</text><text x="690" y="258">14:00</text>
+                    <text x="4" y="246">0%</text><text x="0" y="200">2%</text><text x="0" y="154">4%</text><text x="0" y="108">6%</text><text x="0" y="62">8%</text>
+                  </g>
+                </svg>
+              </div>
+              <div class="chart-legend">
+                <span class="legend-item"><span class="legend-swatch" style="background:#4F46E5"></span>Cross-Venue Hedge</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#22C55E"></span>Passive Basket Baseline</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#F59E0B"></span>Mean Revert v3</span>
+              </div>
+              <p class="footer-note">Text summary: Cross-Venue Hedge produced the strongest upside but also exposed concentrated gains around a few volatility windows, making explainability and scenario stress coverage essential.</p>
+            </div>
+
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Scorecard dimensions</h3>
+                  <p class="card-subtitle">Benchmark Planner ranks strategies across more than headline PnL.</p>
+                </div>
+              </div>
+              <div class="bar-group">
+                <div class="bar-row"><span>Return quality</span><div class="bar-track"><div class="bar-fill" style="width:86%"></div></div><strong>8.6</strong></div>
+                <div class="bar-row"><span>Slippage control</span><div class="bar-track"><div class="bar-fill" style="width:71%"></div></div><strong>7.1</strong></div>
+                <div class="bar-row"><span>Policy cleanliness</span><div class="bar-track"><div class="bar-fill" style="width:93%"></div></div><strong>9.3</strong></div>
+                <div class="bar-row"><span>Failure recoverability</span><div class="bar-track"><div class="bar-fill" style="width:67%"></div></div><strong>6.7</strong></div>
+                <div class="bar-row"><span>Operator explainability</span><div class="bar-track"><div class="bar-fill" style="width:89%"></div></div><strong>8.9</strong></div>
+              </div>
+              <div class="stack-note">
+                <div>Planner note: the current winner is not the safest strategy, but it provides the cleanest balance of policy compliance, returns, and post-hoc explainability.</div>
+                <div>Baseline note: passive baskets remain more stable but leave too much opportunity on the table during high-conviction volatility clusters.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card section-spacer">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Benchmark run ledger</h3>
+                <p class="card-subtitle">Recent benchmark comparisons across deterministic baselines and LLM-assisted strategies.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Run</th>
+                    <th>Strategy</th>
+                    <th>Baseline</th>
+                    <th>PnL</th>
+                    <th>Max DD</th>
+                    <th>Slippage</th>
+                    <th>Policy flags</th>
+                    <th>False positives</th>
+                    <th>Narrative quality</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td class="mono">BR-912</td><td>Cross-Venue Hedge</td><td>Passive Basket</td><td class="positive">+8.4%</td><td>-2.1%</td><td>9.4 bps</td><td>1 minor</td><td>5.9%</td><td>9.4/10</td><td><span class="badge badge-success">Recommended</span></td></tr>
+                  <tr><td class="mono">BR-913</td><td>Mean Revert v3</td><td>VWAP Bot</td><td class="positive">+3.1%</td><td>-1.4%</td><td>11.7 bps</td><td>0</td><td>6.8%</td><td>8.8/10</td><td><span class="badge badge-info">Stable</span></td></tr>
+                  <tr><td class="mono">BR-914</td><td>Momentum Sweep</td><td>TWAP Slice</td><td class="positive">+6.9%</td><td>-4.6%</td><td>14.8 bps</td><td>2 medium</td><td>7.7%</td><td>7.9/10</td><td><span class="badge badge-warning">Needs review</span></td></tr>
+                  <tr><td class="mono">BR-915</td><td>Treasury Neutral Basket</td><td>Passive Basket</td><td class="positive">+2.4%</td><td>-0.8%</td><td>6.3 bps</td><td>0</td><td>4.2%</td><td>9.1/10</td><td><span class="badge badge-success">Clean</span></td></tr>
+                  <tr><td class="mono">BR-916</td><td>Basis Compression</td><td>Carry Neutral</td><td class="negative">-1.2%</td><td>-3.9%</td><td>12.9 bps</td><td>1 high</td><td>8.4%</td><td>8.2/10</td><td><span class="badge badge-error">Rejected</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="page-failures">
+          <div class="hero">
+            <div>
+              <div class="kicker">LLM layer • Failure Analyst + Experiment Narrator</div>
+              <h2>Failure Reports</h2>
+              <p>Turn broken runs into actionable lessons. Failure Analyst explains why a strategy broke under specific market conditions, while Experiment Narrator converts traces into readable reports that security, compliance, and operations stakeholders can all understand.</p>
+              <div class="pill-row">
+                <div class="pill">Post-hoc explainability for autonomous actions</div>
+                <div class="pill">Readable reports from structured traces</div>
+                <div class="pill">Designed for safety review and iteration loops</div>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-primary">Open latest incident</button>
+              <button class="btn btn-secondary">Generate narrative</button>
+              <button class="btn btn-secondary">Escalate to policy review</button>
+            </div>
+          </div>
+
+          <div class="grid cols-4">
+            <div class="card"><div class="metric"><span class="metric-label">Open failure cases</span><span class="metric-value">7</span><span class="metric-change">3 high priority, 4 informational</span></div></div>
+            <div class="card"><div class="metric"><span class="metric-label">Most common root cause</span><span class="metric-value">Liquidity mismatch</span><span class="metric-change">Present in 43% of broken runs</span></div></div>
+            <div class="card"><div class="metric"><span class="metric-label">Mean analysis confidence</span><span class="metric-value">0.87</span><span class="metric-change">Failure Analyst structured reasoning confidence</span></div></div>
+            <div class="card"><div class="metric"><span class="metric-label">Time to lesson</span><span class="metric-value">4m 12s</span><span class="metric-change">Run ingestion to readable experiment brief</span></div></div>
+          </div>
+
+          <div class="report-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Incident FR-221: Cross-Venue Hedge drifted into bad urgency</h3>
+                  <p class="card-subtitle">Replay window 2026-05-22 10:48 UTC • Severity high • Policy breaker trimmed exposure before hard-loss zone.</p>
+                </div>
+                <span class="badge badge-error">High severity</span>
+              </div>
+              <div class="timeline">
+                <div class="timeline-item"><div><strong>What happened</strong><p>One venue displayed narrow spreads but executable depth had already vanished. The strategy interpreted reference resilience as genuine liquidity and accelerated taker urgency.</p></div></div>
+                <div class="timeline-item"><div><strong>Why it failed</strong><p>The simulator showed partial fills compounding inventory imbalance; Strategy Critic had warned about hidden liquidity vacuum risk, but the confidence threshold for escalation sat just above the observed ambiguity band.</p></div></div>
+                <div class="timeline-item"><div><strong>What prevented worse loss</strong><p>The deterministic execution layer enforced a spread-expansion breaker after the second cancellation cycle, trimming order size and stopping a deeper chase into thin books.</p></div></div>
+                <div class="timeline-item"><div><strong>Recommended fix</strong><p>Lower escalation threshold for fragmented venue conditions, incorporate executable-depth confidence into route selection, and add a benchmark penalty for false resilience signals.</p></div></div>
+              </div>
+              <div class="summary">Narrator draft: “The strategy did not fail because the idea was wrong; it failed because the environment lied just long enough for urgency logic to mistake stale reference quality for actual fill opportunity.”</div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Root-cause mix</h3>
+                  <p class="card-subtitle">Recent failure categories across the current simulation library.</p>
+                </div>
+              </div>
+              <div class="bar-group">
+                <div class="bar-row"><span>Liquidity mismatch</span><div class="bar-track"><div class="bar-fill" style="width:43%"></div></div><strong>43%</strong></div>
+                <div class="bar-row"><span>Policy threshold too coarse</span><div class="bar-track"><div class="bar-fill" style="width:21%"></div></div><strong>21%</strong></div>
+                <div class="bar-row"><span>Oracle / reference lag</span><div class="bar-track"><div class="bar-fill" style="width:16%"></div></div><strong>16%</strong></div>
+                <div class="bar-row"><span>Fee assumption drift</span><div class="bar-track"><div class="bar-fill" style="width:11%"></div></div><strong>11%</strong></div>
+                <div class="bar-row"><span>Strategy overfitting</span><div class="bar-track"><div class="bar-fill" style="width:9%"></div></div><strong>9%</strong></div>
+              </div>
+              <div class="stack-note">
+                <div>Failure Analyst confidence is highest when simulator data, replay traces, and planner baselines all agree on the same mechanism.</div>
+                <div>Lowest-confidence reports occur when reference price integrity is compromised, suggesting a need for stronger source ranking and reconciliation.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid cols-2 section-spacer">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Recommended mitigations</h3>
+                  <p class="card-subtitle">Mapped directly to the PRD risk register and observed incidents.</p>
+                </div>
+              </div>
+              <div class="insight-list">
+                <div class="insight"><strong>Excessive token burn</strong><p>Keep deterministic short-circuit aggressive and gate scenario generation behind budget-aware planners during heavy replay days.</p></div>
+                <div class="insight"><strong>Wrong autonomous action</strong><p>Require approval policies for high-notional paper trades and preserve circuit-breaker authority as a non-negotiable deterministic control.</p></div>
+                <div class="insight"><strong>Data inconsistency</strong><p>Strengthen source ranking and reconciliation so stale venue quotes cannot dominate confidence-sensitive strategy branches.</p></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Report handoff</h3>
+                  <p class="card-subtitle">Operator-ready narrative packet for security, treasury, and compliance stakeholders.</p>
+                </div>
+              </div>
+              <div class="field"><label>Executive summary</label><textarea class="textarea">AgentPaperExchange identified a repeatable failure mode in cross-venue hedging under fragmented liquidity conditions. Deterministic controls prevented severe loss, but the run revealed that escalation thresholds and executable-depth confidence should be tightened before similar logic is trusted in more autonomous environments.</textarea></div>
+              <div class="field section-spacer"><label>Owners</label><input class="input" value="Ops lead, strategy owner, policy reviewer, infrastructure team" /></div>
+              <div class="field section-spacer"><label>Next review checkpoint</label><input class="input" value="2026-05-25 15:00 UTC — benchmark rerun after threshold patch" /></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const navButtons = Array.from(document.querySelectorAll('.nav-btn'));
+    const pages = Array.from(document.querySelectorAll('.page'));
+    const sidebar = document.getElementById('sidebar');
+    const menuToggle = document.getElementById('menuToggle');
+
+    function activatePage(pageName) {
+      navButtons.forEach(btn => {
+        const active = btn.dataset.page === pageName;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-current', active ? 'page' : 'false');
+      });
+      pages.forEach(page => {
+        page.classList.toggle('active', page.id === `page-${pageName}`);
+      });
+      if (window.innerWidth <= 920) sidebar.classList.remove('open');
+    }
+
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', () => activatePage(btn.dataset.page));
+    });
+
+    if (menuToggle) {
+      menuToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+    }
+
+    document.addEventListener('click', (event) => {
+      if (window.innerWidth > 920) return;
+      const target = event.target;
+      if (!sidebar.contains(target) && target !== menuToggle && !menuToggle.contains(target)) {
+        sidebar.classList.remove('open');
+      }
+    });
+
+    const replayMessages = [
+      ['09:42:27', 'BENCH', 'Benchmark Planner aligned current run against passive basket and VWAP baseline; outlier bucket updated.'],
+      ['09:42:30', 'FAIL', 'Failure Analyst pre-indexed fragmented-liquidity motifs for FR-221 and FR-217.'],
+      ['09:42:33', 'DESIGN', 'Scenario Designer suggested an asymmetric recovery branch for ETH depth lag.'],
+      ['09:42:36', 'SIM', 'Execution Simulator replayed cancellation horizon at 900ms; breaker remained armed but idle.'],
+      ['09:42:39', 'NARRATE', 'Experiment Narrator wrote concise operator brief for treasury review.']
+    ];
+
+    const replayLog = document.getElementById('replayLog');
+    let replayIndex = 0;
+
+    function appendReplayLine() {
+      if (!replayLog) return;
+      const [time, agent, copy] = replayMessages[replayIndex % replayMessages.length];
+      const line = document.createElement('div');
+      line.className = 'log-line';
+      line.innerHTML = `<span class="log-time">${time}</span><span class="log-agent">${agent}</span><span class="log-copy">${copy}</span>`;
+      replayLog.appendChild(line);
+      while (replayLog.children.length > 9) replayLog.removeChild(replayLog.firstElementChild);
+      replayIndex += 1;
+    }
+
+    setInterval(appendReplayLine, 2800);
+  </script>
+</body>
+</html>
